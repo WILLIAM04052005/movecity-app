@@ -5,7 +5,7 @@ import type { StatutAscenseur } from '../types';
 const ICONES = { disponible: CircleCheck, en_panne: TriangleAlert, inconnu: CircleHelp } as const;
 const CLES = { disponible: 'disponible', en_panne: 'enPanne', inconnu: 'inconnu' } as const;
 
-/** Statut d'ascenseur : icône + mot + couleur (jamais la couleur seule). */
+/** Statut d'ascenseur : icône + mot + couleur. */
 export function StatusBadge({ statut }: { statut: StatutAscenseur }) {
   const { t } = useKiosk();
   const Icone = ICONES[statut];

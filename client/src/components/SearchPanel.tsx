@@ -16,7 +16,7 @@ const MESSAGES_ERREUR: Record<GeocodageErreur['raison'], CleTexte> = {
   indisponible: 'serviceIndisponible'
 };
 
-/** Recherche d'adresse réelle (Base Adresse Nationale) → stations les plus proches. */
+/** Recherche d'adresse réelle (Base Adresse Nationale) - stations les plus proches. */
 export function SearchPanel() {
   const { t, langue, stations, etats, persona, config, recherche, stationChoisie, setRecherche, setStationFocus, setStationChoisie } = useKiosk();
   const [texte, setTexte] = useState('');
