@@ -1,7 +1,5 @@
-// ============================================================
 // Configuration centralisée : lit le fichier .env à la racine du projet,
 // valide les valeurs et expose un objet `config` unique au reste du code.
-// ============================================================
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '..', '..', '.env') });
 
@@ -97,7 +95,7 @@ const config = {
   }
 };
 
-// --- Validation : on échoue tôt, avec un message lisible ---
+// Validation : on échoue tôt, avec un message lisible 
 const manquants = [];
 if (!config.db.url) {
   if (!config.db.user) manquants.push('DB_USER');
