@@ -4,7 +4,7 @@ import type { StatutAscenseur } from '../types';
 const ICONES = { disponible: CircleCheck, en_panne: TriangleAlert, inconnu: CircleHelp } as const;
 const LIBELLES = { disponible: 'Disponible', en_panne: 'En panne', inconnu: 'Statut inconnu' } as const;
 
-/** Statut : icône + mot + couleur (jamais la couleur seule), comme sur la borne. */
+/** Statut : icône + mot + couleur, comme sur la borne. */
 export function Pastille({ statut }: { statut: StatutAscenseur }) {
   const Icone = ICONES[statut];
   return (
