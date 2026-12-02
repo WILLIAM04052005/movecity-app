@@ -1,9 +1,9 @@
 // Réglages de la borne, regroupés au même endroit pour être faciles à ajuster.
 
-/** Inactivité avant l'avertissement « Êtes-vous toujours là ? » (ms). */
+/** Inactivité avant l'avertissement "etes-vous toujours là ?" */
 export const INACTIVITE_MS = Number(import.meta.env.VITE_INACTIVITE_MS) || 60_000;
 
-/** Délai laissé pour répondre avant le retour à l'écran d'accueil (ms). */
+/** Délai laissé pour répondre avant le retour à l'écran d'accueil. */
 export const AVERTISSEMENT_MS = Number(import.meta.env.VITE_AVERTISSEMENT_MS) || 10_000;
 
 /** Au-delà de cette ancienneté, la donnée ascenseur est signalée comme « ancienne ».
