@@ -118,8 +118,8 @@ server/
 
 1. Importer `docs/postman/Movecity.postman_collection.json` et `docs/postman/Movecity-local.postman_environment.json`.
 2. Choisir l'environnement **Movecity local** (`baseUrl = http://localhost:3000/api`).
-3. Lancer **Auth → Login** : le jeton est enregistré automatiquement dans la variable `token`.
-4. Les requêtes 🔒 l'utilisent seules. La collection contient des tests (Runner ▸ Run collection).
+3. Lancer **Auth -> Login** : le jeton est enregistré automatiquement dans la variable `token`.
+4. Les requêtes l'utilisent seules. La collection contient des tests (Runner ▸ Run collection).
 
 ## Tests automatiques
 
