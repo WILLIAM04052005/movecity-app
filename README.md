@@ -1,4 +1,4 @@
-# Movecity — Borne interactive (Châtelet - Les Halles)
+# Movecity - Borne interactive (Châtelet - Les Halles)
 
 Borne anonyme, sans compte, installée en station de métro. Elle aide les **touristes**, les **seniors** et les **personnes à mobilité réduite (PMR)** à se repérer et à savoir si les ascenseurs fonctionnent (dernier état connu).
 

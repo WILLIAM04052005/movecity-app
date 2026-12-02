@@ -1,4 +1,4 @@
-# Movecity — Choix de données (v3)
+# Movecity - Choix de données (v3)
 
 > Ce document justifie **quelles données** la borne utilise, **d'où** elles viennent, **comment** elles sont stockées, et **ce que nous choisissons de ne pas collecter**.
 

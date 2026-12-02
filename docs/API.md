@@ -1,4 +1,4 @@
-# Movecity — API REST, diagramme de classes et tests Postman (v3)
+# Movecity - API REST, diagramme de classes et tests Postman (v3)
 
 Base : `http://localhost:3000/api` · Format : JSON · Erreurs : `{ "error": "message", "details": [...] }`.
 = jeton opérateur requis : en-tête `Authorization: Bearer <token>`.
@@ -209,7 +209,7 @@ npm run dev                   # API :3000 + front :5173
 
 Variables de `.env` : `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` (ou `DATABASE_URL`), `DB_SSL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `KIOSK_ID`, `RETENTION_JOURNAL_JOURS`, `PORT`.
 
-Autres commandes : `npm run db:reset` (⚠ supprime tout, développement uniquement) · `npm run operateur:creer -- email "motDePasse12+"`.
+Autres commandes : `npm run db:reset` (supprime tout, développement uniquement) · `npm run operateur:creer -- email "motDePasse12+"`.
 
 ## 4. Tester avec Postman
 
