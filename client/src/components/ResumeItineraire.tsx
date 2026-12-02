@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bike, Car, ChevronDown, ChevronUp, Footprints, TrainFront, QrCode, type LucideIcon } from 'lucide-react';
+import { Bike, Car, ChevronDown, ChevronUp, Footprints, TrainFront, QrCode, MessageSquareText, type LucideIcon } from 'lucide-react';
 import { useKiosk } from '../context/KioskContext';
 import type { CleTexte } from '../i18n';
 import type { EtapeItineraire, ModeTransport } from '../types';
@@ -22,8 +22,10 @@ const LIBELLES_ETAPE: Record<EtapeItineraire['type'], CleTexte> = {
 };
 
 export function ResumeItineraire({ surNouvelleRecherche }: { surNouvelleRecherche: () => void }) {
-  const { t, config, recherche, stationChoisie, setStationChoisie, modes, mode, setMode, itineraires, setQrOuvert } = useKiosk();
-  const [detail, setDetail] = useState(false);
+  const { t, config, persona, demo, recherche, stationChoisie, setStationChoisie, modes, mode, setMode, itineraires, setQrOuvert, setSmsOuvert } = useKiosk();
+  const [detailManuel, setDetailManuel] = useState<boolean | null>(null);
+  const detail = detailManuel ?? demo;
+  const setDetail = (f: (d: boolean) => boolean) => setDetailManuel(f(detail));
   if (!recherche || !stationChoisie || !config) return null;
 
   const vol = distanceKm(config.latitude, config.longitude, recherche.adresse.latitude, recherche.adresse.longitude);
@@ -34,14 +36,20 @@ export function ResumeItineraire({ surNouvelleRecherche }: { surNouvelleRecherch
       <div className="itineraire-tete">
         <p className="resultats-titre">
           {t('itineraireVers')} <span className="libelle">{recherche.adresse.libelle}</span>
-          <span className="itineraire-via">
-            {t('viaStation')} {stationChoisie.nom_station}
-          </span>
+          {demo ? (
+            <span className="badge-demo">{t('casDemo')}</span>
+          ) : (
+            <span className="itineraire-via">
+              {t('viaStation')} {stationChoisie.nom_station}
+            </span>
+          )}
         </p>
         <div className="itineraire-actions">
-          <button type="button" className="btn btn--petit" onClick={() => setStationChoisie(null)}>
-            {t('changerStation')}
-          </button>
+          {!demo && (
+            <button type="button" className="btn btn--petit" onClick={() => setStationChoisie(null)}>
+              {t('changerStation')}
+            </button>
+          )}
           <button type="button" className="btn btn--petit" onClick={surNouvelleRecherche}>
             {t('nouvelleRecherche')}
           </button>
@@ -93,7 +101,7 @@ export function ResumeItineraire({ surNouvelleRecherche }: { surNouvelleRecherch
           </div>
 
           {detail && (
-            <ol className="etapes">
+            <ol className={courant.itineraire.etapes.some(e => e.arrets && e.arrets.length > 0) ? 'etapes etapes--arrets' : 'etapes'}>
               {courant.itineraire.etapes.map((e, i, toutes) => (
                 <li key={i} className="etape">
                   {e.type === 'transport' && e.ligne ? (
@@ -102,13 +110,25 @@ export function ResumeItineraire({ surNouvelleRecherche }: { surNouvelleRecherch
                     <span className="etape-type">{t(LIBELLES_ETAPE[e.type])}</span>
                   )}
                   <span className="etape-texte">
-                    {e.vers
-                      ? `${t('etapeVers')} ${e.vers}`
-                      : i === toutes.length - 1
-                        ? `${t('etapeVers')} ${recherche.adresse.libelle}`
-                        : ''}
+                    {e.type === 'marche' && e.vers && e.vers === e.depuis
+                      ? `${t('etapeCorrespondance')} ${e.vers}`
+                      : e.vers
+                        ? `${t('etapeVers')} ${e.vers}`
+                        : i === toutes.length - 1
+                          ? `${t('etapeVers')} ${recherche.adresse.libelle}`
+                          : ''}
                   </span>
                   <span className="etape-duree">{formatDuree(e.duree_s)}</span>
+                  {e.type === 'transport' && e.arrets && e.arrets.length > 0 && (
+                    <ul className="etape-arrets" aria-label={t('arretsDesservis')}>
+                      {e.arrets.map((a, k) => (
+                        <li key={k}>
+                          <span className="arret-nom">{a.nom}</span>
+                          {a.adresse && <span className="arret-adresse">{a.adresse}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ol>
@@ -118,10 +138,18 @@ export function ResumeItineraire({ surNouvelleRecherche }: { surNouvelleRecherch
 
       {courant?.statut === 'erreur' && <p className="meta">{t('tracIndicatif')}</p>}
 
-      <button type="button" className="btn btn--accent btn-qr" onClick={() => setQrOuvert(true)}>
-        <QrCode size={22} aria-hidden="true" />
-        {t('envoyerTelephone')}
-      </button>
+      <div className="suivi">
+        <button type="button" className="btn btn--accent btn-qr" onClick={() => setQrOuvert(true)}>
+          <QrCode size={22} aria-hidden="true" />
+          {t('envoyerTelephone')}
+        </button>
+        {persona === 'senior' && (
+          <button type="button" className="btn btn--accent btn-qr" onClick={() => setSmsOuvert(true)}>
+            <MessageSquareText size={22} aria-hidden="true" />
+            {t('smsBouton')}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { useKiosk } from '../context/KioskContext';
 import { Modal } from './Modal';
 
-/** Avertissement avant retour à l'accueil. */
+/** Avertissement avant retour à l'accueil. Toute interaction (y compris ce
+ *  bouton) relance le minuteur d'inactivité : voir useInactivite. */
 export function IdleModal({ secondes }: { secondes: number }) {
   const { t } = useKiosk();
   return (

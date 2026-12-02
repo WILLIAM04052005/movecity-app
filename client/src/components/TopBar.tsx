@@ -1,3 +1,4 @@
+import { Logo } from './Logo';
 import { CircleHelp } from 'lucide-react';
 import { useKiosk } from '../context/KioskContext';
 import { LigneBadge } from './LigneBadge';
@@ -8,11 +9,7 @@ export function TopBar() {
 
   return (
     <header className="barre-haute panneau">
-      <div className="logo logo--mini">
-        Move
-        <br />
-        City
-      </div>
+      <Logo taille="mini" />
 
       <div className="station-info">
         <div className="station-nom">{config.station.nom_station}</div>

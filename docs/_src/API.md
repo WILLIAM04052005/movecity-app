@@ -1,9 +1,15 @@
-# Movecity — API REST et tests Postman 
+# Movecity — API REST, diagramme de classes et tests Postman (v3)
 
 Base : `http://localhost:3000/api` · Format : JSON · Erreurs : `{ "error": "message", "details": [...] }`.
-Cle = jeton opérateur requis : en-tête `Authorization: Bearer <token>`.
+🔒 = jeton opérateur requis : en-tête `Authorization: Bearer <token>`.
 
-## Endpoints
+## 1. Diagramme de classes avec les endpoints
+
+{{mmd:classes-api}}
+
+Image : `img/classes-api.png`. Lecture : `Routes` → (middleware) → **Contrôleurs** (un endpoint = une méthode) → **Modèles** (SQL) → PostgreSQL.
+
+## 2. Endpoints
 
 ### Santé et borne (publics)
 
@@ -20,9 +26,9 @@ Cle = jeton opérateur requis : en-tête `Authorization: Bearer <token>`.
 | GET | `/stations` | — | Stations + codes de lignes + `statut_ascenseur` agrégé | 200 |
 | GET | `/stations/nearest` | `lat`, `lon` (requis), `limit` (1–20, défaut 3) | Stations les plus proches, avec `distance_km` | 200, 400 |
 | GET | `/stations/:id` | — | Détail d'une station | 200, 400, 404 |
-| POST | `/stations` | `{ nom_station, latitude, longitude, lignes?: ["M1"] }` | Crée (transaction) | 201, 400, 401 |
-| PUT | `/stations/:id` | au moins un champ ; `lignes` **remplace** les lignes | Modifie | 200, 400, 401, 404 |
-| DELETE | `/stations/:id` | — | Supprime | 204, 401, 404, **409** si elle héberge une borne |
+| POST 🔒 | `/stations` | `{ nom_station, latitude, longitude, lignes?: ["M1"] }` | Crée (transaction) | 201, 400, 401 |
+| PUT 🔒 | `/stations/:id` | au moins un champ ; `lignes` **remplace** les lignes | Modifie | 200, 400, 401, 404 |
+| DELETE 🔒 | `/stations/:id` | — | Supprime | 204, 401, 404, **409** si elle héberge une borne |
 
 ### Ascenseurs
 
@@ -31,23 +37,25 @@ Cle = jeton opérateur requis : en-tête `Authorization: Bearer <token>`.
 | GET | `/ascenseurs` | `statut?`, `id_station?` | Liste filtrable | 200, 400 |
 | GET | `/ascenseurs/stats` | `limite?` (1–20, défaut 5) | **Vue accessibilité de la borne** : taux de pannes, pannes par ligne, stations les moins accessibles | 200 |
 | GET | `/ascenseurs/:id` | — | Détail | 200, 404 |
-| POST | `/ascenseurs` | `{ id_station, statut?, cause_panne?, ref_externe? }` | Crée | 201, 400, 409 |
-| PATCH | `/ascenseurs/:id` | `statut?`, `cause_panne?` (au moins un) | Met à jour et rafraîchit `date_maj` ; **efface la cause si le statut n'est plus `en_panne`** | 200, 400, 404 |
-| DELETE | `/ascenseurs/:id` | — | Supprime | 204, 404 |
+| POST 🔒 | `/ascenseurs` | `{ id_station, statut?, cause_panne?, ref_externe? }` | Crée | 201, 400, 409 |
+| PATCH 🔒 | `/ascenseurs/:id` | `statut?`, `cause_panne?` (au moins un) | Met à jour et rafraîchit `date_maj` ; **efface la cause si le statut n'est plus `en_panne`** | 200, 400, 404 |
+| DELETE 🔒 | `/ascenseurs/:id` | — | Supprime | 204, 404 |
 
 ### Recherche d'adresse
 
 | Méthode | Route | Paramètres | Rôle | Réponses |
 |---|---|---|---|---|
-| GET | `/geocode` | `q` (3–200 car.), `lang` (`fr`/`en`) | Adresse → `{ libelle, latitude, longitude }` via la Base Adresse Nationale. Journalise **seulement** station proche + langue + heure. **30 appels/min** | 200, 400, 404, 429, 503 |
+| GET | `/itineraire` | `lat`, `lon` (destination), `mode` (`transit`/`foot`/`bike`/`car`), `via_lat`+`via_lon` (station choisie, transports uniquement), `pmr` (`0`/`1`), `demo` (`0`/`1`) | Itinéraire depuis la borne (position lue en base) : `{ mode, source, distance_m, duree_s, etapes[] }`. Transports : PRIM ; autres modes : routage OpenStreetMap. Clé PRIM jamais renvoyée. Avec `demo=1` (adresse du cas démo, transports) : trajet fixe avec `arrets[]`, sans appel externe. **60 appels/min** | 200, 400, 404, 429, 503 |
+| POST | `/sms` | corps JSON : `telephone` (mobile FR), `demo: true` (cas démo) **ou** `lat`, `lon`, `libelle`, `mode`, `via_lat`+`via_lon`, `pmr` | Envoie le trajet par SMS (texte ASCII, sans lien). Le numéro n'est ni stocké ni journalisé. Réponse : `{ envoye, simule, texte? }` (`texte` seulement en mode simulé). **5 appels/min**, plafond `SMS_MAX_PAR_JOUR` | 200, 400, 429, 503 |
+| GET | `/geocode` | `q` (3–200 car.), `lang` (`fr`/`en`) | Adresse → `{ libelle, latitude, longitude }` d'abord parmi les noms de stations de la base (ex. « Pont Neuf »), puis via la Base Adresse Nationale (Géoplateforme IGN) orientée vers la position de la borne ; une adresse hors Île-de-France est refusée (422). « Buttes Chaumont » seul déclenche aussi le cas démo ; si elle est en panne, bascule sur Nominatim (OpenStreetMap). Si l'adresse tapée est celle du cas démo (« 42 rue du Plateau »), répond sans interroger de service avec `demo: true` (désactivable : `DEMO_ACTIVE=false`). Journalise **seulement** station proche + langue + heure. **30 appels/min** | 200, 400, 404, 429, 503 |
 
 ### Authentification et statistiques opérateur
 
 | Méthode | Route | Corps / paramètres | Rôle | Réponses |
 |---|---|---|---|---|
 | POST | `/auth/login` | `{ email, password }` | Renvoie `{ token, token_type, expires_in, operateur }`. **10 essais / 15 min** | 200, 400, 401, 429 |
-| GET | `/auth/me` | — | Opérateur du jeton | 200, 401 |
-| GET | `/stats/usage` | `jours` (1–365, défaut 30) | Recherches par station, langue, heure (0–23), jour | 200, 400, 401 |
+| GET 🔒 | `/auth/me` | — | Opérateur du jeton | 200, 401 |
+| GET 🔒 | `/stats/usage` | `jours` (1–365, défaut 30) | Recherches par station, langue, heure (0–23), jour | 200, 400, 401 |
 
 ### Exemple de réponse : `GET /ascenseurs/stats`
 
@@ -91,7 +99,7 @@ Autres commandes : `npm run db:reset` (⚠ supprime tout, développement uniquem
 2. Postman → **Import** → `docs/postman/Movecity.postman_collection.json` **et** `docs/postman/Movecity-local.postman_environment.json`.
 3. Choisir l'environnement **« Movecity – local »** (en haut à droite). Variables : `baseUrl` (`http://localhost:3000/api`), `email`, `password` (ceux de `ADMIN_EMAIL` / `ADMIN_PASSWORD`).
 4. Exécuter dans l'ordre **1 · Santé → 2 · Public → 3 · Auth → 4 · Opérateur**. La requête `POST /auth/login` enregistre automatiquement le jeton dans `{{token}}`.
-5. **Run collection**. Chaque requête contient ses tests
+5. Ou tout d'un coup : clic droit sur la collection → **Run collection**. Chaque requête contient ses tests (statut, forme de la réponse).
 
 > Résultat de référence : 27 requêtes, 40 assertions. La requête `GET /geocode` exige internet (elle appelle la Base Adresse Nationale).
 >
@@ -100,4 +108,4 @@ Autres commandes : `npm run db:reset` (⚠ supprime tout, développement uniquem
 
 ## 5. Tests automatiques
 
-`npm run test:api` 58 tests API et 12 tests front
+`npm run test:api` — 33 tests sur un vrai PostgreSQL (base `movecity_test`, **vidée à chaque exécution** ; le test refuse de tourner sur une base dont le nom ne finit pas par `_test`).

@@ -4,10 +4,13 @@ Borne anonyme, sans compte, installée en station de métro. Elle aide les **tou
 
 ## Parcours utilisateur
 
-1. Accueil : **« Bienvenue sur Movecity, vous êtes ? »** - *Touriste*, *Senior*, *PMR*.
+1. Accueil : **« Bienvenue sur Movecity, vous êtes ? »** → *Touriste*, *Senior*, *PMR*.
 2. L'écran s'adapte au profil. Seul le profil **PMR** affiche l'état des ascenseurs (panneau + marqueurs ✓ ✕ ?).
-3. « Vous êtes ici » = position réelle et fixe de la borne (lue en base).
-4. 60 s sans interaction + 10 s d'avertissement → retour à l'accueil, session effacée.
+3. Après une recherche d'adresse, l'usager choisit une station : la liste se replie et l'itinéraire est tracé sur la carte (borne → station → adresse). Modes : métro/RER, marche, vélo, voiture (Touriste et Senior) ; métro/RER et marche (PMR). Chaque mode affiche distance et durée.
+4. « Suivre sur mon téléphone » affiche un QR code (lien d'itinéraire) à scanner ; rien n'est enregistré.
+5. Profil PMR : le panneau « État des ascenseurs » est un tiroir fermé par défaut (on le touche pour dérouler le détail, puis pour le refermer).
+6. « Vous êtes ici » = position réelle et fixe de la borne (lue en base).
+7. 60 s sans interaction + 10 s d'avertissement → retour à l'accueil, session effacée.
 
 ## Espace opérateur (`/operateur`)
 
@@ -51,6 +54,10 @@ copy .env.example .env      # Windows   (Linux/macOS : cp)
 
 Renseigner `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, puis un `JWT_SECRET` long et aléatoire :
 
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
 ### 3. Installer, migrer, lancer
 
 ```bash
@@ -79,7 +86,7 @@ server/
 │   ├── config/        env.js, database.js
 │   ├── routes/        index.js (table des endpoints)
 │   ├── middleware/    securite, validate (zod), auth (JWT), erreurs
-│   ├── controllers/   health, kiosque, lignes, stations, ascenseurs, geocode, auth, stats
+│   ├── controllers/   health, kiosque, lignes, stations, ascenseurs, geocode, itineraire, sms, auth, stats, audit
 │   ├── models/        lignes, kiosque, stations, ascenseurs, journal, operateurs
 │   ├── schemas/       schémas zod
 │   ├── jobs/          purgeJournal.js
@@ -98,6 +105,9 @@ server/
 | GET | `/stations` · `/stations/nearest?lat&lon&limit` · `/stations/:id` | public |
 | GET | `/ascenseurs` (`?statut&id_station`) · `/ascenseurs/stats` · `/ascenseurs/:id` | public |
 | GET | `/geocode?q&lang` | public (30/min) |
+| GET | `/itineraire?lat&lon&mode&via_lat&via_lon&pmr` | public (60/min) |
+| POST | `/sms` | public (5/min) |
+| GET | `/audit?limite` | opérateur |
 | POST | `/auth/login` | public (10/15 min) |
 | GET | `/auth/me` | opérateur |
 | POST · PUT · DELETE | `/stations` · `/stations/:id` | opérateur |
@@ -109,12 +119,12 @@ server/
 1. Importer `docs/postman/Movecity.postman_collection.json` et `docs/postman/Movecity-local.postman_environment.json`.
 2. Choisir l'environnement **Movecity local** (`baseUrl = http://localhost:3000/api`).
 3. Lancer **Auth → Login** : le jeton est enregistré automatiquement dans la variable `token`.
-4. Les requêtes l'utilisent seules. La collection contient des tests (Runner ▸ Run collection).
+4. Les requêtes 🔒 l'utilisent seules. La collection contient des tests (Runner ▸ Run collection).
 
 ## Tests automatiques
 
 ```bash
-npm run test:api   # tests d'intégration, sur la base <DB_NAME>_test
+npm run test:api   # 104 tests d'intégration, sur la base <DB_NAME>_test
 npm test           # tests front (Vitest)
 npm run typecheck
 ```
@@ -125,6 +135,22 @@ npm run typecheck
 - [Choix de données et sources](docs/DONNEES.md)
 - [MCD / MLD / diagrammes de classes](docs/MCD_MLD.md)
 - [Référence API](docs/API.md)
+
+## Itinéraires (PRIM + routage OpenStreetMap)
+
+- **Transports en commun** : API « Calcul d'itinéraires » de PRIM. Mettre la clé personnelle dans `.env` (`PRIM_API_KEY=`), jamais dans le code ni dans le navigateur : seul le serveur l'utilise. L'adresse de l'API se règle avec `PRIM_URL` (à vérifier dans la documentation du compte PRIM).
+- **Marche, vélo, voiture** : serveur de routage OpenStreetMap (`ROUTAGE_URL`), sans clé. Usage léger ; à héberger soi-même en production.
+- Test rapide, serveur lancé : `http://localhost:3000/api/itineraire?lat=48.8559&lon=2.3606&mode=foot`
+- Sans clé PRIM, le mode « Métro / RER » répond 503 et la borne affiche un tracé indicatif ; le QR code reste utilisable (le téléphone calcule l'itinéraire).
+
+## Profil Senior : cas démo et SMS
+
+- Les ascenseurs (tiroir « État des ascenseurs ») sont visibles pour les profils PMR **et** Senior.
+- **Cas démo** : taper « 42 rue du Plateau, 75019 Paris » dans la barre de recherche affiche le parcours fixe Châtelet → Gare de l'Est → Louis Blanc → Buttes Chaumont (M4, M7, M7bis), avec le nom et l'adresse de chaque arrêt, sur la carte et dans le détail. Le service d'adresses n'est pas interrogé pour cette adresse (le démo marche même hors ligne). Le parcours est défini dans `server/src/services/demo.service.js` (coordonnées et durées approximatives, modifiables). Désactivable avec `DEMO_ACTIVE=false`.
+- Les arrêts desservis s'affichent aussi pour les vrais itinéraires PRIM.
+- **Recevoir par SMS** (Senior) : clavier numérique à gros chiffres, puis envoi d'un texte sans lien. Le numéro n'est ni stocké ni journalisé.
+- Par défaut `SMS_FOURNISSEUR=simule` : aucun SMS réel, la borne affiche l'aperçu du message. Pour un envoi réel : `SMS_FOURNISSEUR=twilio` + `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` dans `.env`.
+- Protections : 5 envois/minute (`LIMITE_SMS_PAR_MINUTE`) et plafond quotidien (`SMS_MAX_PAR_JOUR`, défaut 200).
 
 ## Synchronisation des ascenseurs (IDFM)
 
@@ -138,7 +164,7 @@ Le script lit le jeu « État des ascenseurs » d'Île-de-France Mobilités (pub
 
 Règles de prudence : un ascenseur absent du flux passe en « inconnu » ; un flux vide annule tout ; la date affichée est celle du relevé IDFM.
 
-## Points valider avec l'équipe
+## Points à valider avec l'équipe
 
 - Licence et fréquence des données IDFM (ascenseurs : ~3 mises à jour par jour) ; quota et conditions PRIM.
 - Durée de conservation du journal (90 jours par défaut) → validation Cyber.

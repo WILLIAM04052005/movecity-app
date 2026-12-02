@@ -1,6 +1,7 @@
+// ============================================================
 // Table des routes de l'API (préfixe /api). Chaque ligne = un endpoint :
 //   route → [middleware : limite / validation / authentification] → contrôleur
-
+// ============================================================
 const express = require('express');
 const config = require('../config/env');
 const schemas = require('../schemas');
@@ -18,6 +19,7 @@ const auth = require('../controllers/auth.controller');
 const stats = require('../controllers/stats.controller');
 const auditCtrl = require('../controllers/audit.controller');
 const itineraire = require('../controllers/itineraire.controller');
+const smsCtrl = require('../controllers/sms.controller');
 
 const router = express.Router();
 const idParam = valider(schemas.params.id, 'params');
@@ -60,6 +62,13 @@ router.get(
   limiteDebit({ fenetreMs: 60_000, max: config.limites.itineraireParMinute }),
   valider(schemas.itineraire, 'query'),
   itineraire.calculer
+);
+
+router.post(
+  '/sms',
+  limiteDebit({ fenetreMs: 60_000, max: config.limites.smsParMinute }),
+  valider(schemas.sms),
+  smsCtrl.envoyer
 );
 
 // --- Authentification opérateur (tentatives limitées contre le brute-force) ---

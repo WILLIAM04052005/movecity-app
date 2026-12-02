@@ -18,6 +18,9 @@ interface KioskContextValue extends DonneesBorne {
   mode: ModeTransport;
   itineraires: EtatsItineraires;
   qrOuvert: boolean;
+  smsOuvert: boolean;
+  demo: boolean;
+  setSmsOuvert: (ouvert: boolean) => void;
   setStationChoisie: (s: Station | null) => void;
   setMode: (m: ModeTransport) => void;
   setQrOuvert: (ouvert: boolean) => void;
@@ -44,6 +47,7 @@ export function KioskProvider({ children }: { children: ReactNode }) {
   const [stationChoisie, setStationChoisie] = useState<Station | null>(null);
   const [modeChoisi, setMode] = useState<ModeTransport>('transit');
   const [qrOuvert, setQrOuvert] = useState(false);
+  const [smsOuvert, setSmsOuvert] = useState(false);
 
   const modes = useMemo(() => modesPour(persona), [persona]);
   const mode = modes.includes(modeChoisi) ? modeChoisi : 'transit';
@@ -53,7 +57,8 @@ export function KioskProvider({ children }: { children: ReactNode }) {
     () => (departLat !== undefined && departLon !== undefined ? { lat: departLat, lon: departLon } : null),
     [departLat, departLon]
   );
-  const itineraires = useItineraires(depart, recherche, stationChoisie, modes, persona === 'pmr');
+  const demo = recherche?.adresse.demo === true;
+  const itineraires = useItineraires(depart, recherche, stationChoisie, modes, persona === 'pmr', demo);
 
   const etats = useMemo(
     () => etatDesStations(donnees.stations, donnees.ascenseurs),
@@ -67,6 +72,7 @@ export function KioskProvider({ children }: { children: ReactNode }) {
     setStationChoisie(null);
     setMode('transit');
     setQrOuvert(false);
+    setSmsOuvert(false);
   }, []);
 
   const choisirPersona = useCallback((p: Persona) => setPersona(p), []);
@@ -100,6 +106,9 @@ export function KioskProvider({ children }: { children: ReactNode }) {
     mode,
     itineraires,
     qrOuvert,
+    smsOuvert,
+    demo,
+    setSmsOuvert,
     setStationChoisie,
     setMode,
     setQrOuvert,

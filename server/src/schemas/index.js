@@ -1,5 +1,6 @@
+// ============================================================
 // Schémas de validation (zod) : tout ce qui entre dans l'API est vérifié ici.
-
+// ============================================================
 const { z } = require('zod');
 
 const id = z.coerce.number().int().positive();
@@ -80,9 +81,29 @@ const itineraire = z
     mode: z.enum(['transit', 'foot', 'bike', 'car']),
     via_lat: latitude.optional(),
     via_lon: longitude.optional(),
-    pmr: z.enum(['0', '1']).default('0').transform(v => v === '1')
+    pmr: z.enum(['0', '1']).default('0').transform(v => v === '1'),
+    demo: z.enum(['0', '1']).default('0').transform(v => v === '1')
   })
   .refine(q => (q.via_lat === undefined) === (q.via_lon === undefined), {
+    message: 'via_lat et via_lon vont ensemble.'
+  });
+
+const sms = z
+  .object({
+    telephone: z.string().trim().min(10).max(20),
+    mode: z.enum(['transit', 'foot', 'bike', 'car']).default('transit'),
+    lat: latitude.optional(),
+    lon: longitude.optional(),
+    via_lat: latitude.optional(),
+    via_lon: longitude.optional(),
+    pmr: z.boolean().default(false),
+    libelle: z.string().trim().min(1).max(200).optional(),
+    demo: z.boolean().default(false)
+  })
+  .refine(b => b.demo || (b.lat !== undefined && b.lon !== undefined && b.libelle !== undefined), {
+    message: 'lat, lon et libelle sont requis hors démo.'
+  })
+  .refine(b => (b.via_lat === undefined) === (b.via_lon === undefined), {
     message: 'via_lat et via_lon vont ensemble.'
   });
 
@@ -90,4 +111,4 @@ const audit = {
   lister: z.object({ limite: z.coerce.number().int().min(1).max(500).default(100) })
 };
 
-module.exports = { params, stations, ascenseurs, auth, geocode, stats, audit, itineraire };
+module.exports = { params, stations, ascenseurs, auth, geocode, stats, audit, itineraire, sms };

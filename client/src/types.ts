@@ -43,6 +43,7 @@ export interface AdresseTrouvee {
   libelle: string;
   latitude: number;
   longitude: number;
+  demo?: boolean;
 }
 
 export interface StationProche extends Station {
@@ -71,6 +72,13 @@ export interface StatsAscenseurs {
 
 export type ModeTransport = 'transit' | 'foot' | 'bike' | 'car';
 
+export interface Arret {
+  nom: string | null;
+  adresse: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
 export interface EtapeItineraire {
   type: 'transport' | 'marche' | 'velo' | 'voiture';
   ligne?: string | null;
@@ -80,12 +88,13 @@ export interface EtapeItineraire {
   vers: string | null;
   distance_m: number;
   duree_s: number;
+  arrets?: Arret[];
   geometrie: [number, number][];
 }
 
 export interface Itineraire {
   mode: ModeTransport;
-  source: 'prim' | 'osm';
+  source: 'prim' | 'osm' | 'demo';
   distance_m: number;
   duree_s: number;
   etapes: EtapeItineraire[];

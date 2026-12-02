@@ -1,46 +1,84 @@
 const config = require('../config/env');
+const demo = require('../services/demo.service');
 const journal = require('../models/journal.model');
 const stations = require('../models/stations.model');
+const kiosque = require('../models/kiosque.model');
+const { normaliser } = require('../utils/texte');
+const { dansIleDeFrance, ILE_DE_FRANCE } = require('../utils/zone');
 const { HttpError, asyncHandler } = require('../utils/http');
 
 /**
  * GET /api/geocode?q=adresse&lang=fr|en
  * Cherche une adresse réelle via la Base Adresse Nationale (API officielle, gratuite).
+ *
  * RGPD / minimisation : l'adresse tapée n'est JAMAIS stockée. On journalise
  * uniquement la station la plus proche, la langue et l'heure.
  */
-exports.rechercher = asyncHandler(async (req, res) => {
-  const { q, lang } = req.query;
+function stationNommee(q, liste) {
+  const cible = normaliser(q);
+  if (cible.length < 4) return null;
+  const trouvee = liste.find(s => ` ${normaliser(s.nom_station)} `.includes(` ${cible} `));
+  return trouvee
+    ? { longitude: trouvee.longitude, latitude: trouvee.latitude, libelle: trouvee.nom_station }
+    : null;
+}
 
-  let trouve = null;
-  let reponduParPrincipal = false;
+async function chercherPrincipal(q, proche) {
+  const biais = proche ? `&lat=${proche.latitude}&lon=${proche.longitude}` : '';
+  const reponse = await fetch(`${config.banUrl}?q=${encodeURIComponent(q)}&limit=5${biais}`, {
+    signal: AbortSignal.timeout(5000)
+  });
+  if (!reponse.ok) throw new Error(`BAN a répondu ${reponse.status}`);
+  const data = await reponse.json();
+  return (data.features || []).map(f => ({
+    longitude: f.geometry.coordinates[0],
+    latitude: f.geometry.coordinates[1],
+    libelle: f.properties.label
+  }));
+}
+
+async function chercherSecours(q) {
+  const { latMin, latMax, lonMin, lonMax } = ILE_DE_FRANCE;
+  const reponse = await fetch(
+    `${config.banSecoursUrl}?format=jsonv2&countrycodes=fr&limit=5&viewbox=${lonMin},${latMax},${lonMax},${latMin}&bounded=1&q=${encodeURIComponent(q)}`,
+    { signal: AbortSignal.timeout(5000), headers: { 'User-Agent': 'movecity-kiosk/0.2 (projet etudiant EFREI)' } }
+  );
+  if (!reponse.ok) throw new Error(`Service de secours a répondu ${reponse.status}`);
+  return ((await reponse.json()) || []).map(r => ({
+    longitude: Number(r.lon),
+    latitude: Number(r.lat),
+    libelle: r.display_name
+  }));
+}
+
+async function chercher(q, proche) {
   try {
-    const reponse = await fetch(`${config.banUrl}?q=${encodeURIComponent(q)}&limit=1`, {
-      signal: AbortSignal.timeout(5000)
-    });
-    if (!reponse.ok) throw new Error(`BAN a répondu ${reponse.status}`);
-    const data = await reponse.json();
-    reponduParPrincipal = true;
-    const f = data.features?.[0];
-    if (f) trouve = { longitude: f.geometry.coordinates[0], latitude: f.geometry.coordinates[1], libelle: f.properties.label };
+    return await chercherPrincipal(q, proche);
   } catch (err) {
     console.error('Erreur géocodage BAN :', err.message);
   }
+  try {
+    return await chercherSecours(q);
+  } catch (err) {
+    console.error('Erreur géocodage secours :', err.message);
+    throw new HttpError(503, "Service de recherche d'adresse indisponible pour le moment.");
+  }
+}
 
-  if (!reponduParPrincipal) {
-    try {
-      const reponse = await fetch(
-        `${config.banSecoursUrl}?format=jsonv2&countrycodes=fr&limit=1&q=${encodeURIComponent(q)}`,
-        { signal: AbortSignal.timeout(5000), headers: { 'User-Agent': 'movecity-kiosk/0.2 (projet etudiant EFREI)' } }
-      );
-      if (!reponse.ok) throw new Error(`Service de secours a répondu ${reponse.status}`);
-      const liste = await reponse.json();
-      const r = liste?.[0];
-      if (r) trouve = { longitude: Number(r.lon), latitude: Number(r.lat), libelle: r.display_name };
-      reponduParPrincipal = true;
-    } catch (err) {
-      console.error('Erreur géocodage secours :', err.message);
-      throw new HttpError(503, "Service de recherche d'adresse indisponible pour le moment.");
+exports.rechercher = asyncHandler(async (req, res) => {
+  const { q, lang } = req.query;
+
+  const estDemo = config.demo.actif && demo.estAdresseDemo(q);
+  let trouve = null;
+  if (estDemo) {
+    trouve = { ...demo.DESTINATION };
+  } else {
+    trouve = stationNommee(q, await stations.lister());
+    if (!trouve) {
+      const borne = await kiosque.configuration(config.kioskId);
+      const candidats = await chercher(q, borne);
+      trouve = candidats.find(c => dansIleDeFrance(c.latitude, c.longitude)) || null;
+      if (!trouve && candidats.length > 0) throw new HttpError(422, 'Adresse hors Île-de-France.');
     }
   }
 
@@ -54,5 +92,5 @@ exports.rechercher = asyncHandler(async (req, res) => {
     langue: lang
   });
 
-  res.json({ libelle, latitude, longitude });
+  res.json(estDemo ? { libelle, latitude, longitude, demo: true } : { libelle, latitude, longitude });
 });

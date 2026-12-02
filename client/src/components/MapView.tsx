@@ -24,6 +24,8 @@ function margesCadrage(): { haut: number; bas: number } {
   const panneau = document.querySelector('.recherche')?.getBoundingClientRect();
   let haut = 140;
   let bas = 140;
+  const ascenseurs = document.querySelector('.panneau-ascenseurs')?.getBoundingClientRect();
+  if (ascenseurs) haut = Math.max(haut, ascenseurs.bottom + 20);
   if (panneau) {
     if ((panneau.top + panneau.bottom) / 2 > window.innerHeight / 2) bas = window.innerHeight - panneau.top + 30;
     else haut = panneau.bottom + 30;
@@ -165,6 +167,25 @@ export function MapView({ config }: { config: KioskConfig }) {
           if (etape.type === 'transport') {
             L.polyline(etape.geometrie, { color: '#222222', weight: 11, opacity: 0.9 }).addTo(c.recherche);
             L.polyline(etape.geometrie, { color: etape.couleur ?? '#BB4D98', weight: 7 }).addTo(c.recherche);
+            const arrets = (etape.arrets ?? []).filter(a => a.latitude !== null && a.longitude !== null);
+            arrets.forEach((a, k) => {
+              const extremite = k === 0 || k === arrets.length - 1;
+              const marqueur = L.circleMarker([a.latitude as number, a.longitude as number], {
+                radius: extremite ? 9 : 5,
+                color: '#222222',
+                weight: 3,
+                fillColor: '#ffffff',
+                fillOpacity: 1
+              }).addTo(c.recherche);
+              if (a.nom && (extremite || a.adresse)) {
+                marqueur.bindTooltip(texteTooltip(a.nom), {
+                  permanent: extremite,
+                  direction: 'right',
+                  offset: [12, 0],
+                  className: 'mc-tooltip'
+                });
+              }
+            });
           } else if (etape.type === 'marche') {
             L.polyline(etape.geometrie, { color: '#222222', weight: 6, dashArray: '2 10', lineCap: 'round' }).addTo(c.recherche);
           } else {

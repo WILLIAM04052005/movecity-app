@@ -5,11 +5,12 @@ import { HelpModal } from './HelpModal';
 import { MapView } from './MapView';
 import { QrItineraire } from './QrItineraire';
 import { SearchPanel } from './SearchPanel';
+import { SmsItineraire } from './SmsItineraire';
 import { TopBar } from './TopBar';
 
 /** Écran principal : carte en fond, panneaux par-dessus (wireframe validé). */
 export function KioskScreen() {
-  const { config, chargement, erreur, recharger, persona, aideOuverte, qrOuvert, t } = useKiosk();
+  const { config, chargement, erreur, recharger, persona, aideOuverte, qrOuvert, smsOuvert, t } = useKiosk();
 
   if (!config) {
     return (
@@ -36,7 +37,7 @@ export function KioskScreen() {
 
       <div className="calques">
         <TopBar />
-        {persona === 'pmr' && <ElevatorPanel />}
+        {(persona === 'pmr' || persona === 'senior') && <ElevatorPanel />}
         <div className="zone-basse">
           <BottomBar />
           <SearchPanel />
@@ -45,6 +46,7 @@ export function KioskScreen() {
 
       {aideOuverte && <HelpModal />}
       {qrOuvert && <QrItineraire />}
+      {smsOuvert && <SmsItineraire />}
     </div>
   );
 }

@@ -19,6 +19,7 @@ const fr = {
   rechercheEnCours: 'Recherche…',
   stationsProches: 'Stations les plus proches',
   aucunResultat: 'Aucune adresse trouvée, réessayez.',
+  horsZone: 'Cette adresse est hors d’Île-de-France. Tapez une adresse de la région parisienne.',
   serviceIndisponible: 'Recherche indisponible pour le moment, réessayez dans un instant.',
   tropDeRequetes: 'Trop de recherches, patientez quelques secondes.',
   etatAscenseurs: 'État des ascenseurs',
@@ -69,7 +70,25 @@ const fr = {
   qrAnonyme: 'Rien n’est enregistré par la borne. Ce code disparaît au retour à l’accueil.',
   qrAlt: 'Code QR de l’itinéraire',
   afficherDetail: 'Afficher le détail',
-  masquerDetail: 'Masquer le détail'
+  masquerDetail: 'Masquer le détail',
+  casDemo: 'Cas de démonstration',
+  arretsDesservis: 'Arrêts desservis',
+  etapeCorrespondance: 'Correspondance à',
+  smsBouton: 'Recevoir par SMS',
+  smsTitre: 'Recevoir le trajet par SMS',
+  smsTexte: 'Tapez votre numéro de mobile. Vous recevrez le trajet en texte simple, sans lien.',
+  smsNumero: 'Votre numéro de mobile',
+  smsEffacerChiffre: 'Effacer le dernier chiffre',
+  smsToutEffacer: 'Tout effacer',
+  smsEnvoyer: 'Envoyer le SMS',
+  smsEnvoiEnCours: 'Envoi en cours…',
+  smsEnvoye: 'SMS envoyé',
+  smsEnvoyeTexte: 'Vous allez recevoir le trajet dans quelques instants.',
+  smsSimule: 'Mode démonstration : aucun SMS réel n’est envoyé. Voici le message :',
+  smsAnonyme: 'Votre numéro sert uniquement à cet envoi, il n’est pas conservé.',
+  smsErreurNumero: 'Numéro invalide : un mobile commence par 06 ou 07 et compte 10 chiffres.',
+  smsErreurService: 'Envoi impossible pour le moment, réessayez dans un instant.',
+  smsTropDeDemandes: 'Trop de demandes, réessayez dans une minute.'
 };
 
 export type CleTexte = keyof typeof fr;
@@ -93,6 +112,7 @@ const en: Record<CleTexte, string> = {
   rechercheEnCours: 'Searching…',
   stationsProches: 'Nearest stations',
   aucunResultat: 'No address found, try again.',
+  horsZone: 'This address is outside the Paris region (Île-de-France). Please enter an address in the Paris area.',
   serviceIndisponible: 'Search is unavailable right now, please try again shortly.',
   tropDeRequetes: 'Too many searches, please wait a few seconds.',
   etatAscenseurs: 'Elevator status',
@@ -143,7 +163,25 @@ const en: Record<CleTexte, string> = {
   qrAnonyme: 'Nothing is stored by the kiosk. This code disappears when the screen returns to the home page.',
   qrAlt: 'Route QR code',
   afficherDetail: 'Show details',
-  masquerDetail: 'Hide details'
+  masquerDetail: 'Hide details',
+  casDemo: 'Demonstration case',
+  arretsDesservis: 'Stops served',
+  etapeCorrespondance: 'Change at',
+  smsBouton: 'Get it by text message',
+  smsTitre: 'Get the route by text message',
+  smsTexte: 'Enter your mobile number. You will receive the route as plain text, without a link.',
+  smsNumero: 'Your mobile number',
+  smsEffacerChiffre: 'Delete last digit',
+  smsToutEffacer: 'Clear all',
+  smsEnvoyer: 'Send the message',
+  smsEnvoiEnCours: 'Sending…',
+  smsEnvoye: 'Message sent',
+  smsEnvoyeTexte: 'You will receive the route in a few moments.',
+  smsSimule: 'Demonstration mode: no real message is sent. Here is the text:',
+  smsAnonyme: 'Your number is only used for this message and is not kept.',
+  smsErreurNumero: 'Invalid number: a mobile starts with 06 or 07 and has 10 digits.',
+  smsErreurService: 'Could not send right now, please try again in a moment.',
+  smsTropDeDemandes: 'Too many requests, please try again in a minute.'
 };
 
 const dictionnaires: Record<Langue, Record<CleTexte, string>> = { fr, en };

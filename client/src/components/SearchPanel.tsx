@@ -11,13 +11,14 @@ import { StatusBadge } from './StatusBadge';
 
 const MESSAGES_ERREUR: Record<GeocodageErreur['raison'], CleTexte> = {
   introuvable: 'aucunResultat',
+  hors_zone: 'horsZone',
   trop_de_requetes: 'tropDeRequetes',
   indisponible: 'serviceIndisponible'
 };
 
 /** Recherche d'adresse réelle (Base Adresse Nationale) → stations les plus proches. */
 export function SearchPanel() {
-  const { t, langue, stations, etats, persona, recherche, stationChoisie, setRecherche, setStationFocus, setStationChoisie } = useKiosk();
+  const { t, langue, stations, etats, persona, config, recherche, stationChoisie, setRecherche, setStationFocus, setStationChoisie } = useKiosk();
   const [texte, setTexte] = useState('');
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<CleTexte | null>(null);
@@ -33,7 +34,18 @@ export function SearchPanel() {
     try {
       const adresse = await geocoder(q, langue);
       const proches = trierParDistance(adresse.latitude, adresse.longitude, stations).slice(0, NB_STATIONS_PROCHES);
-      setRecherche({ adresse, proches });
+      setRecherche({ adresse, proches: adresse.demo ? [] : proches });
+      if (adresse.demo && config) {
+        setStationChoisie(
+          stations.find(s => s.id_station === config.station.id_station) ?? {
+            id_station: config.station.id_station,
+            nom_station: config.station.nom_station,
+            latitude: config.latitude,
+            longitude: config.longitude,
+            lignes: []
+          }
+        );
+      }
     } catch (err) {
       setRecherche(null);
       setErreur(err instanceof GeocodageErreur ? MESSAGES_ERREUR[err.raison] : 'serviceIndisponible');
@@ -79,7 +91,7 @@ export function SearchPanel() {
                       {s.lignes.map(code => (
                         <LigneBadge key={code} code={code} />
                       ))}
-                      {persona === 'pmr' && statut && <StatusBadge statut={statut} />}
+                      {(persona === 'pmr' || persona === 'senior') && statut && <StatusBadge statut={statut} />}
                     </span>
                   </button>
                 </li>

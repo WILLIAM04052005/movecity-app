@@ -49,7 +49,8 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | **État des ascenseurs** | Île-de-France Mobilités (data.gouv.fr / portail open data IDFM) | Statut de chaque ascenseur, rattaché à une zone de correspondance | Fichiers CSV / JSON en téléchargement | **Collectée et publiée 3 fois par jour**, d'après la fiche du jeu de données | Issue de **tournées d'agents RATP/SNCF en gare** : ce n'est pas du temps réel. Licence : la fiche indique « non spécifiée » et le pied de page du portail annonce la Licence Ouverte 2.0 → **à confirmer** | Prévu. En base : données de démonstration |
 | **Calculateur d'itinéraires** | PRIM (IDFM), API « Navitia » | Itinéraire entre deux points | Compte PRIM + CGU ; données sous « Licence Mobilité » | À la demande | Quota selon l'ancienneté du compte (la page indique **1 000 requêtes/jour** pour les comptes récents) → **à vérifier sur notre compte** ; prévoir un cache. Option PMR (fauteuil) **non vérifiée** | Prévu |
-| **Base Adresse Nationale** | État (api-adresse.data.gouv.fr) | Adresse tapée → coordonnées | Gratuit, sans clé | À la demande | Dépend d'internet ; l'adresse tapée est transmise à ce service (non stockée par nous) | **Intégré** |
+| **SMS (fournisseur au choix, Twilio prévu)** | Prestataire SMS | Numéro de mobile saisi par l'usager Senior → texte du trajet | Payant à l'envoi | À la demande | Le numéro est une donnée personnelle : transmis au prestataire pour l'envoi, **jamais stocké ni journalisé par nous** ; mode simulé par défaut | **Intégré** (simulé par défaut) |
+| **Base Adresse Nationale** | État (Géoplateforme IGN, data.geopf.fr) | Adresse tapée → coordonnées | Gratuit, sans clé | À la demande | Dépend d'internet ; l'adresse tapée est transmise à ce service (non stockée par nous) | **Intégré** |
 | **Fond de carte** | OpenStreetMap (tuiles) | Affichage de la carte | Gratuit, attribution obligatoire | À la demande | Politique d'usage des tuiles à respecter pour un vrai déploiement | **Intégré** |
 | **Données internes** | Équipe | Station pilote, lignes, position de la borne | `server/db/seed.sql` | Manuelle | Coordonnées réelles à ~30 m près, à vérifier avec le référentiel d'arrêts IDFM | **Intégré** |
 
@@ -111,7 +112,7 @@ Le journal n'est lié à **aucune personne** : une ligne dit « une recherche pr
 | Stocker l'adresse pour « améliorer le service » | Collecte inutile et risquée ; la station proche suffit aux statistiques |
 | Réinterroger IDFM à chaque affichage | Inutile (3 publications/jour), fragile, consomme le quota |
 
-## 7. Hypothèses valider avec l'équipe
+## 7. Hypothèses à valider avec l'équipe
 
 1. Durée de conservation du journal (90 jours) — **filière Cybersécurité**.
 2. Licence exacte du jeu « État des ascenseurs » et mentions d'attribution — **Marketing / Juridique**.

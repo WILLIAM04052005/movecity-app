@@ -1,3 +1,4 @@
+import { Logo } from './Logo';
 import { Accessibility, Luggage, PersonStanding } from 'lucide-react';
 import { useKiosk } from '../context/KioskContext';
 import { LangueSwitch } from './LangueSwitch';
@@ -21,9 +22,7 @@ export function WelcomeScreen() {
   return (
     <main className="accueil">
       <header className="accueil-entete">
-        <div className="logo">
-          Nexway
-        </div>
+        <Logo />
         <LangueSwitch />
       </header>
 

@@ -57,6 +57,24 @@ function nomPoint(point) {
   return point.name || (point.stop_point && point.stop_point.name) || (point.address && point.address.name) || null;
 }
 
+function arretsDeSection(section) {
+  const liste = Array.isArray(section.stop_date_times) ? section.stop_date_times : [];
+  return liste
+    .map(sd => {
+      const point = sd.stop_point || {};
+      const coord = point.coord || {};
+      const latitude = Number(coord.lat);
+      const longitude = Number(coord.lon);
+      return {
+        nom: point.name || null,
+        adresse: null,
+        latitude: Number.isFinite(latitude) ? latitude : null,
+        longitude: Number.isFinite(longitude) ? longitude : null
+      };
+    })
+    .filter(a => a.nom);
+}
+
 function parserNavitia(json) {
   const trajet = json && Array.isArray(json.journeys) ? json.journeys[0] : null;
   if (!trajet || !Array.isArray(trajet.sections)) return null;
@@ -75,6 +93,7 @@ function parserNavitia(json) {
         vers: nomPoint(s.to),
         distance_m: longueur(geometrie),
         duree_s: Math.round(s.duration || 0),
+        arrets: arretsDeSection(s),
         geometrie
       });
     } else if (s.type === 'street_network' || s.type === 'transfer') {

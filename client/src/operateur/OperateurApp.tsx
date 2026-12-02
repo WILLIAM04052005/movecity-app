@@ -1,3 +1,4 @@
+import { Logo } from '../components/Logo';
 import { useCallback, useEffect, useState } from 'react';
 import { definirJeton, definirSurSessionExpiree, type Operateur } from './api';
 import { Ascenseurs } from './Ascenseurs';
@@ -52,7 +53,7 @@ export default function OperateurApp() {
   return (
     <div className="op-page">
       <header className="panneau op-entete">
-        <div className="op-logo">Nexway</div>
+        <Logo taille="operateur" />
         <h1>Espace opérateur — Châtelet - Les Halles</h1>
         <span className="op-utilisateur">{operateur.email}</span>
         <button type="button" className="btn btn--petit" onClick={() => deconnecter()}>Déconnexion</button>

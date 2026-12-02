@@ -1,6 +1,7 @@
+// ============================================================
 // Configuration centralisée : lit le fichier .env à la racine du projet,
 // valide les valeurs et expose un objet `config` unique au reste du code.
-
+// ============================================================
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '..', '..', '.env') });
 
@@ -65,6 +66,18 @@ const config = {
     url: env.PRIM_URL || 'https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia/journeys',
     cle: env.PRIM_API_KEY || ''
   },
+  demo: {
+    actif: (env.DEMO_ACTIVE || 'true').toLowerCase() !== 'false'
+  },
+  sms: {
+    fournisseur: (env.SMS_FOURNISSEUR || 'simule').toLowerCase(),
+    maxParJour: entier('SMS_MAX_PAR_JOUR', 200),
+    twilio: {
+      compte: env.TWILIO_ACCOUNT_SID || '',
+      jeton: env.TWILIO_AUTH_TOKEN || '',
+      expediteur: env.TWILIO_FROM || ''
+    }
+  },
   routage: {
     url: (env.ROUTAGE_URL || 'https://routing.openstreetmap.de').replace(/\/+$/, '')
   },
@@ -79,6 +92,7 @@ const config = {
   limites: {
     geocodeParMinute: entier('LIMITE_GEOCODE_PAR_MINUTE', 30),
     itineraireParMinute: entier('LIMITE_ITINERAIRE_PAR_MINUTE', 60),
+    smsParMinute: entier('LIMITE_SMS_PAR_MINUTE', 5),
     loginParQuinzeMinutes: estTest ? 1000 : entier('LIMITE_LOGIN_PAR_15MIN', 10)
   }
 };

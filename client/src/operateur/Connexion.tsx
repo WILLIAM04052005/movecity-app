@@ -1,3 +1,4 @@
+import { Logo } from '../components/Logo';
 import { useState, type FormEvent } from 'react';
 import { ErreurApi, seConnecter, type Operateur } from './api';
 import { Message } from './composants';
@@ -33,9 +34,9 @@ export function Connexion({ surConnexion, info }: { surConnexion: (jeton: string
   return (
     <main className="op-connexion">
       <form className="panneau op-carte-connexion" onSubmit={soumettre} noValidate>
-        <div className="op-logo">Nexway</div>
+        <Logo taille="operateur" />
         <h1>Espace opérateur</h1>
-        <p className="op-note">Accès réservé aux opérateurs, via le VPN.</p>
+        <p className="op-note">Accès réservé aux opérateurs, via le VPN. Les citoyens n’ont pas de compte.</p>
 
         {info && <Message type="erreur">{info}</Message>}
 
@@ -53,7 +54,7 @@ export function Connexion({ surConnexion, info }: { surConnexion: (jeton: string
         <button type="submit" className="btn btn--accent" disabled={envoi || !email || !motDePasse}>
           {envoi ? 'Connexion…' : 'Se connecter'}
         </button>
-        <p className="op-aide">10 tentatives maximum par 15 minutes.</p>
+        <p className="op-aide">10 tentatives maximum par 15 minutes. Session de 2 h.</p>
       </form>
     </main>
   );

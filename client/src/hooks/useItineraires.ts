@@ -14,7 +14,8 @@ export function useItineraires(
   recherche: Recherche | null,
   stationChoisie: Station | null,
   modes: ModeTransport[],
-  pmr: boolean
+  pmr: boolean,
+  demo: boolean
 ): EtatsItineraires {
   const [etats, setEtats] = useState<EtatsItineraires>({});
 
@@ -35,7 +36,7 @@ export function useItineraires(
     setEtats(Object.fromEntries(liste.map(m => [m, { statut: 'chargement' }])) as EtatsItineraires);
 
     liste.forEach(mode => {
-      chargerItineraire({ mode, lat, lon, via: via ?? undefined, pmr })
+      chargerItineraire({ mode, lat, lon, via: via ?? undefined, pmr, demo })
         .then(itineraire => {
           if (!annule) setEtats(e => ({ ...e, [mode]: { statut: 'ok', itineraire } }));
         })
@@ -47,7 +48,7 @@ export function useItineraires(
     return () => {
       annule = true;
     };
-  }, [lat, lon, via?.lat, via?.lon, departLat, departLon, cleModes, pmr]);
+  }, [lat, lon, via?.lat, via?.lon, departLat, departLon, cleModes, pmr, demo]);
 
   return etats;
 }

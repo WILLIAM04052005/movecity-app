@@ -1,8 +1,11 @@
+// ============================================================
 // Tests d'intégration de l'API : vrai PostgreSQL (base *_test), vrai Express.
 // Lancer :  npm run test:api      (la base de test est VIDÉE à chaque exécution)
-
+// Pré-requis : CREATE DATABASE movecity_test OWNER movecity;
+// ============================================================
 process.env.NODE_ENV = 'test';
-process.env.LIMITE_GEOCODE_PAR_MINUTE = '6';
+process.env.LIMITE_GEOCODE_PAR_MINUTE = '16';
+process.env.LIMITE_SMS_PAR_MINUTE = '14';
 
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -28,10 +31,16 @@ const fetchOriginal = global.fetch;
 
 // --- Simulation de la Base Adresse Nationale (aucun appel réseau pendant les tests) ---
 let reponseBan = { status: 200, body: { features: [{ geometry: { coordinates: [2.3606, 48.8559] }, properties: { label: '10 Rue de Rivoli 75004 Paris' } }] } };
+let reponseSecours = { erreurReseau: true };
+let reponseTwilio = { status: 201, body: { sid: 'SMtest' } };
 let reponseRoutage = null;
 let reponsePrim = null;
 const appelsExternes = [];
 global.fetch = (url, options) => {
+  if (String(url).startsWith('https://api.twilio.com')) {
+    appelsExternes.push({ url: String(url), options });
+    return Promise.resolve(new Response(JSON.stringify(reponseTwilio.body), { status: reponseTwilio.status }));
+  }
   if (String(url).startsWith(config.routage.url) && reponseRoutage) {
     appelsExternes.push({ url: String(url), options });
     if (reponseRoutage.erreurReseau) return Promise.reject(new Error('réseau coupé'));
@@ -42,7 +51,13 @@ global.fetch = (url, options) => {
     if (reponsePrim.erreurReseau) return Promise.reject(new Error('réseau coupé'));
     return Promise.resolve(new Response(JSON.stringify(reponsePrim.body), { status: reponsePrim.status || 200 }));
   }
+  if (String(url).startsWith(config.banSecoursUrl)) {
+    appelsExternes.push({ url: String(url), options });
+    if (reponseSecours.erreurReseau) return Promise.reject(new Error('réseau coupé'));
+    return Promise.resolve(new Response(JSON.stringify(reponseSecours.body), { status: 200, headers: { 'content-type': 'application/json' } }));
+  }
   if (String(url).startsWith(config.banUrl)) {
+    appelsExternes.push({ url: String(url), options });
     if (reponseBan.erreurReseau) return Promise.reject(new Error('réseau coupé'));
     return Promise.resolve(new Response(JSON.stringify(reponseBan.body), { status: reponseBan.status, headers: { 'content-type': 'application/json' } }));
   }
@@ -186,9 +201,75 @@ describe('Recherche d’adresse + journal anonyme', () => {
     assert.equal((await appel('GET', `/geocode?q=${'a'.repeat(201)}`)).status, 400);
   });
 
+  test('BAN en panne mais service de secours disponible → 200', async () => {
+    reponseBan = { status: 504, body: { message: 'timeout' } };
+    reponseSecours = { body: [{ lat: '48.7886', lon: '2.3925', display_name: '172 Rue Julian Grimau, Vitry-sur-Seine' }] };
+    const r = await appel('GET', '/geocode?q=172%20rue%20julian%20grimau');
+    reponseSecours = { erreurReseau: true };
+    assert.equal(r.status, 200);
+    assert.equal(r.data.latitude, 48.7886);
+    assert.equal(r.data.longitude, 2.3925);
+  });
+
+  test('taper « 42 rue du Plateau » donne le cas de démonstration sans interroger de service d’adresses', async () => {
+    appelsExternes.length = 0;
+    reponseBan = { erreurReseau: true };
+    const r = await appel('GET', '/geocode?q=42%20rue%20du%20Plateau%2C%2075019%20Paris&lang=fr');
+    assert.equal(r.status, 200);
+    assert.equal(r.data.demo, true);
+    assert.equal(r.data.libelle, '42 Rue du Plateau, 75019 Paris');
+    assert.equal(appelsExternes.length, 0);
+    const autre = await appel('GET', '/geocode?q=4%20rue%20du%20Plateau');
+    assert.equal(autre.status, 503);
+  });
+
+  test('adresse hors Île-de-France → 422 ; un résultat parisien est préféré à un résultat lointain', async () => {
+    const toulouse = { geometry: { coordinates: [1.4442, 43.6045] }, properties: { label: 'Pont Neuf 31000 Toulouse' } };
+    const paris = { geometry: { coordinates: [2.3412, 48.8566] }, properties: { label: 'Pont des Arts 75001 Paris' } };
+    reponseBan = { status: 200, body: { features: [toulouse] } };
+    const refus = await appel('GET', '/geocode?q=rue%20de%20la%20gare%20toulouse');
+    reponseBan = { status: 200, body: { features: [toulouse, paris] } };
+    const choix = await appel('GET', '/geocode?q=rue%20des%20arts');
+    assert.equal(refus.status, 422);
+    assert.equal(choix.status, 200);
+    assert.equal(choix.data.libelle, 'Pont des Arts 75001 Paris');
+  });
+
+  test('« Buttes Chaumont » seul déclenche aussi le cas démo, pas une rue qui porte ce nom', async () => {
+    appelsExternes.length = 0;
+    const station = await appel('GET', '/geocode?q=Buttes%20Chaumont');
+    assert.equal(station.status, 200);
+    assert.equal(station.data.demo, true);
+    assert.equal(station.data.libelle, '42 Rue du Plateau, 75019 Paris');
+    assert.equal(appelsExternes.length, 0);
+  });
+
+  test('un nom de station de la base est reconnu sans interroger de service d’adresses', async () => {
+    appelsExternes.length = 0;
+    const r = await appel('GET', '/geocode?q=pont%20neuf');
+    assert.equal(r.status, 200);
+    assert.equal(r.data.libelle, 'Pont Neuf');
+    assert.equal(appelsExternes.length, 0);
+    assert.equal(r.data.demo, undefined);
+  });
+
+  test('la recherche d’adresse est orientée vers la position de la borne (principal et secours)', async () => {
+    appelsExternes.length = 0;
+    reponseBan = { status: 200, body: { features: [{ geometry: { coordinates: [2.35, 48.85] }, properties: { label: '1 Rue Test 75001 Paris' } }] } };
+    await appel('GET', '/geocode?q=1%20rue%20test');
+    const borne = (await appel('GET', '/kiosk/config')).data;
+    assert.match(appelsExternes[0].url, new RegExp(`lat=${borne.latitude}&lon=${borne.longitude}`));
+    reponseBan = { erreurReseau: true };
+    reponseSecours = { body: [{ lat: '48.85', lon: '2.35', display_name: 'Rue Test, Paris' }] };
+    appelsExternes.length = 0;
+    await appel('GET', '/geocode?q=1%20rue%20test');
+    reponseSecours = { erreurReseau: true };
+    assert.match(appelsExternes[appelsExternes.length - 1].url, /viewbox=/);
+  });
+
   test('limitation de débit → 429 avec Retry-After', async () => {
     let dernier;
-    for (let i = 0; i < 10 && (!dernier || dernier.status !== 429); i++) dernier = await appel('GET', '/geocode?q=ab');
+    for (let i = 0; i < 25 && (!dernier || dernier.status !== 429); i++) dernier = await appel('GET', '/geocode?q=ab');
     assert.equal(dernier.status, 429);
     assert.ok(dernier.headers.get('retry-after'));
   });
@@ -580,6 +661,35 @@ describe('Itinéraires (marche, vélo, voiture, transports en commun)', () => {
     assert.equal((await appel('GET', `/itineraire?${requete}&mode=foot&via_lat=48.85`)).status, 400);
   });
 
+  test('itinéraire en transports avec demo=1 : trajet fixe avec arrêts et adresses, sans appel externe', async () => {
+    appelsExternes.length = 0;
+    const r = await appel('GET', '/itineraire?lat=48.8784&lon=2.3813&mode=transit&demo=1');
+    assert.equal(r.status, 200);
+    assert.equal(r.data.source, 'demo');
+    const transports = r.data.etapes.filter(e => e.type === 'transport');
+    assert.deepEqual(transports.map(e => e.ligne), ['M4', 'M7', 'M7bis']);
+    assert.equal(transports[2].arrets[1].adresse, '42 Rue du Plateau, 75019 Paris');
+    assert.equal(appelsExternes.length, 0);
+  });
+
+  test('demo=1 ignoré quand le cas démo est désactivé, et pour les autres modes', async () => {
+    reponseRoutage = { body: { routes: [{ distance: 900, duration: 700, geometry: { coordinates: [[2.35, 48.85], [2.36, 48.86]] } }] } };
+    const marche = await appel('GET', '/itineraire?lat=48.8784&lon=2.3813&mode=foot&demo=1');
+    assert.equal(marche.data.source, 'osm');
+    config.demo.actif = false;
+    const sansCle = config.prim.cle;
+    config.prim.cle = '';
+    const desactive = await appel('GET', '/itineraire?lat=48.8784&lon=2.3813&mode=transit&demo=1');
+    const geocodeDesactive = await appel('GET', '/geocode?q=42%20rue%20du%20Plateau');
+    const smsDesactive = await appel('POST', '/sms', { body: { telephone: '0612345678', demo: true } });
+    config.demo.actif = true;
+    config.prim.cle = sansCle;
+    reponseRoutage = null;
+    assert.equal(desactive.status, 503);
+    assert.equal(geocodeDesactive.data?.demo, undefined);
+    assert.equal(smsDesactive.status, 400);
+  });
+
   test('limitation de débit → 429', async () => {
     reponseRoutage = { body: routage };
     let dernier;
@@ -589,5 +699,109 @@ describe('Itinéraires (marche, vélo, voiture, transports en commun)', () => {
     config.prim.cle = '';
     reponseRoutage = null;
     reponsePrim = null;
+  });
+});
+
+describe('Envoi par SMS', () => {
+  const corps = { telephone: '06 12 34 56 78', mode: 'foot', lat: 48.8559, lon: 2.3606, libelle: '10 Rue de Rivoli, 75004 Paris' };
+
+  test('numéro invalide ou corps incomplet → 400, rien n’est envoyé', async () => {
+    assert.equal((await appel('POST', '/sms', { body: { ...corps, telephone: '0112345678' } })).status, 400);
+    assert.equal((await appel('POST', '/sms', { body: { ...corps, telephone: '12' } })).status, 400);
+    assert.equal((await appel('POST', '/sms', { body: { telephone: '0612345678' } })).status, 400);
+    assert.equal((await appel('POST', '/sms', { body: { ...corps, via_lat: 48.85 } })).status, 400);
+  });
+
+  const routageSms = { routes: [{ distance: 500, duration: 400, geometry: { coordinates: [[2.35, 48.85], [2.36, 48.86]] } }] };
+
+  test('mode simulé : aperçu du message renvoyé, le numéro n’apparaît ni dans la réponse ni dans les journaux', async () => {
+    reponseRoutage = { body: routageSms };
+    const traces = [];
+    const log = console.log;
+    const err = console.error;
+    console.log = (...a) => traces.push(a.join(' '));
+    console.error = (...a) => traces.push(a.join(' '));
+    let r;
+    try {
+      r = await appel('POST', '/sms', { body: corps });
+    } finally {
+      console.log = log;
+      console.error = err;
+    }
+    assert.equal(r.status, 200);
+    assert.equal(r.data.simule, true);
+    assert.match(r.data.texte, /^Movecity - Trajet vers 10 Rue de Rivoli, 75004 Paris\./);
+    assert.equal(JSON.stringify(r.data).includes('612345678'), false);
+    assert.equal(traces.some(l => l.includes('612345678') || l.includes('06 12')), false);
+    assert.ok(traces.some(l => l.includes('SMS simulé')));
+    reponseRoutage = null;
+  });
+
+  test('cas démo : le SMS décrit les trois lignes et ne dépend d’aucun service externe', async () => {
+    appelsExternes.length = 0;
+    const r = await appel('POST', '/sms', { body: { telephone: '0712345678', demo: true } });
+    assert.equal(r.status, 200);
+    assert.match(r.data.texte, /M4/);
+    assert.match(r.data.texte, /M7bis/);
+    assert.match(r.data.texte, /Buttes Chaumont/);
+    assert.equal(appelsExternes.length, 0);
+  });
+
+  test('fournisseur twilio : numéro au format international, identifiants dans l’en-tête, jamais renvoyés', async () => {
+    const avant = JSON.stringify(config.sms);
+    config.sms.fournisseur = 'twilio';
+    config.sms.twilio = { compte: 'ACtest', jeton: 'jeton-secret-test', expediteur: 'Movecity' };
+    appelsExternes.length = 0;
+    const r = await appel('POST', '/sms', { body: { telephone: '06 12 34 56 78', demo: true } });
+    const appelTwilio = appelsExternes[0];
+    Object.assign(config.sms, JSON.parse(avant));
+    assert.equal(r.status, 200);
+    assert.equal(r.data.simule, false);
+    assert.equal(r.data.texte, undefined);
+    assert.match(appelTwilio.url, /Accounts\/ACtest\/Messages\.json$/);
+    assert.match(String(appelTwilio.options.body), /To=%2B33612345678/);
+    assert.match(appelTwilio.options.headers.authorization, /^Basic /);
+    assert.equal(JSON.stringify(r.data).includes('jeton-secret-test'), false);
+  });
+
+  test('fournisseur twilio mal configuré ou en panne → 503', async () => {
+    const avant = JSON.stringify(config.sms);
+    config.sms.fournisseur = 'twilio';
+    config.sms.twilio = { compte: '', jeton: '', expediteur: '' };
+    const sansCle = await appel('POST', '/sms', { body: { telephone: '0612345678', demo: true } });
+    config.sms.twilio = { compte: 'ACtest', jeton: 'x', expediteur: 'Movecity' };
+    reponseTwilio = { status: 400, body: { code: 21408, message: 'Permission to send to +33612345678 not enabled' } };
+    const traces = [];
+    const err = console.error;
+    console.error = (...a) => traces.push(a.join(' '));
+    let enPanne;
+    try {
+      enPanne = await appel('POST', '/sms', { body: { telephone: '0612345678', demo: true } });
+    } finally {
+      console.error = err;
+    }
+    assert.ok(traces.some(l => l.includes('400') && l.includes('code Twilio 21408')));
+    assert.equal(traces.some(l => l.includes('612345678')), false);
+    reponseTwilio = { status: 201, body: { sid: 'SMtest' } };
+    Object.assign(config.sms, JSON.parse(avant));
+    assert.equal(sansCle.status, 503);
+    assert.equal(enPanne.status, 503);
+  });
+
+  test('plafond quotidien atteint → 429', async () => {
+    const max = config.sms.maxParJour;
+    config.sms.maxParJour = 0;
+    const r = await appel('POST', '/sms', { body: { telephone: '0612345678', demo: true } });
+    config.sms.maxParJour = max;
+    assert.equal(r.status, 429);
+  });
+
+  test('limitation de débit → 429', async () => {
+    let dernier;
+    for (let i = 0; i < 30 && (!dernier || dernier.status !== 429); i++) {
+      dernier = await appel('POST', '/sms', { body: { telephone: '0612345678', demo: true } });
+    }
+    assert.equal(dernier.status, 429);
+    assert.ok(dernier.headers.get('retry-after'));
   });
 });
