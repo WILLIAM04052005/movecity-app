@@ -55,11 +55,11 @@ export interface EtatStation {
   station: Station;
   statut: StatutAscenseur;
   cause: string | null;
-  /** Date de mise à jour la plus ancienne parmi les ascenseurs (approche prudente). */
+  /** Date de mise à jour la plus ancienne parmi les ascenseurs. */
   dateMaj: Date | null;
 }
 
-/** Réponse de GET /api/ascenseurs/stats (vue « accessibilité du réseau »). */
+/** Réponse de GET /api/ascenseurs/stats */
 export interface StatsAscenseurs {
   total: number;
   disponibles: number;
