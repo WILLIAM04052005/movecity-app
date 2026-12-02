@@ -50,7 +50,7 @@ export function MapView({ config }: { config: KioskConfig }) {
   const avaitRecherche = useRef(false);
   const centre = useRef<[number, number]>([config.latitude, config.longitude]);
 
-  // 1. Création de la carte (une seule fois)
+  // Création de la carte
   useEffect(() => {
     if (!conteneur.current) return;
     const map = L.map(conteneur.current, { zoomControl: false }).setView(centre.current, ZOOM_PAR_DEFAUT);
@@ -79,7 +79,7 @@ export function MapView({ config }: { config: KioskConfig }) {
     };
   }, []);
 
-  // 2. Position réelle de la borne
+  // Position réelle de la borne
   useEffect(() => {
     const c = couches.current;
     if (!c) return;
@@ -104,7 +104,7 @@ export function MapView({ config }: { config: KioskConfig }) {
       .addTo(c.kiosque);
   }, [config, t]);
 
-  // 3. Stations : état des ascenseurs visible uniquement en profil PMR
+  //Stations : état des ascenseurs visible uniquement en profil PMR
   useEffect(() => {
     const c = couches.current;
     if (!c) return;
@@ -130,7 +130,7 @@ export function MapView({ config }: { config: KioskConfig }) {
     });
   }, [etats, persona, t]);
 
-  // 4. Adresse recherchée + trait vers la station la plus proche
+  //Adresse recherchée + trait vers la station la plus proche
   useEffect(() => {
     const map = carte.current;
     const c = couches.current;
