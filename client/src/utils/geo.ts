@@ -21,7 +21,7 @@ export function trierParDistance<T extends { latitude: number; longitude: number
     .sort((a, b) => a.distanceKm - b.distanceKm);
 }
 
-/** « 350 m » sous 1 km, « 1.2 km » au-delà. */
+/** sous 1 km, « 1.2 km » au-delà.*/
 export function formatDistance(km: number): string {
   return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
 }
