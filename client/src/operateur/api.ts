@@ -1,7 +1,5 @@
-// ============================================================
-// Appels API de l'espace opérateur. Le jeton JWT reste EN MÉMOIRE (jamais dans
-// localStorage) : un rechargement de la page déconnecte, ce qui est voulu.
-// ============================================================
+// Appels API de l'espace opérateur. Le jeton JWT reste EN MÉMOIRE (jamais dans localStorage) : un rechargement de la page déconnecte, ce qui est voulu.
+
 import type { Ascenseur, Ligne, Station, StatsAscenseurs, StatutAscenseur } from '../types';
 
 export class ErreurApi extends Error {
@@ -45,7 +43,7 @@ async function appel<T>(methode: string, chemin: string, corps?: unknown): Promi
   return donnees as T;
 }
 
-// --- Types propres à l'espace opérateur ---
+//Types propres à l'espace opérateur
 export interface Operateur { id_operateur: number; email: string }
 export interface StationAdmin extends Station { statut_ascenseur: StatutAscenseur }
 export interface StatsUsage {
@@ -64,7 +62,7 @@ export interface CorpsAscenseur {
   ref_externe?: string | null;
 }
 
-// --- Appels ---
+//Appels 
 export const seConnecter = (email: string, password: string) =>
   appel<{ token: string; operateur: Operateur }>('POST', '/auth/login', { email, password });
 
