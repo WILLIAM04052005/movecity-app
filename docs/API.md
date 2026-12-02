@@ -1,7 +1,7 @@
 # Movecity — API REST, diagramme de classes et tests Postman (v3)
 
 Base : `http://localhost:3000/api` · Format : JSON · Erreurs : `{ "error": "message", "details": [...] }`.
-🔒 = jeton opérateur requis : en-tête `Authorization: Bearer <token>`.
+= jeton opérateur requis : en-tête `Authorization: Bearer <token>`.
 
 ## 1. Diagramme de classes avec les endpoints
 
@@ -34,27 +34,27 @@ classDiagram
     +lister() GET /stations
     +proches() GET /stations/nearest
     +detail() GET /stations/:id
-    +creer() POST /stations 🔒
-    +modifier() PUT /stations/:id 🔒
-    +supprimer() DELETE /stations/:id 🔒
+    +creer() POST /stations
+    +modifier() PUT /stations/:id
+    +supprimer() DELETE /stations/:id
   }
   class AscenseursController {
     +lister() GET /ascenseurs
     +statistiques() GET /ascenseurs/stats
     +detail() GET /ascenseurs/:id
-    +creer() POST /ascenseurs 🔒
-    +modifier() PATCH /ascenseurs/:id 🔒
-    +supprimer() DELETE /ascenseurs/:id 🔒
+    +creer() POST /ascenseurs
+    +modifier() PATCH /ascenseurs/:id 
+    +supprimer() DELETE /ascenseurs/:id 
   }
   class GeocodeController {
     +rechercher() GET /geocode
   }
   class AuthController {
     +login() POST /auth/login
-    +moi() GET /auth/me 🔒
+    +moi() GET /auth/me 
   }
   class StatsController {
-    +usage() GET /stats/usage 🔒
+    +usage() GET /stats/usage 
   }
 
   class KiosqueModel {
@@ -144,9 +144,9 @@ Image : `img/classes-api.png`. Lecture : `Routes` → (middleware) → **Contrô
 | GET | `/stations` | — | Stations + codes de lignes + `statut_ascenseur` agrégé | 200 |
 | GET | `/stations/nearest` | `lat`, `lon` (requis), `limit` (1–20, défaut 3) | Stations les plus proches, avec `distance_km` | 200, 400 |
 | GET | `/stations/:id` | — | Détail d'une station | 200, 400, 404 |
-| POST 🔒 | `/stations` | `{ nom_station, latitude, longitude, lignes?: ["M1"] }` | Crée (transaction) | 201, 400, 401 |
-| PUT 🔒 | `/stations/:id` | au moins un champ ; `lignes` **remplace** les lignes | Modifie | 200, 400, 401, 404 |
-| DELETE 🔒 | `/stations/:id` | — | Supprime | 204, 401, 404, **409** si elle héberge une borne |
+| POST | `/stations` | `{ nom_station, latitude, longitude, lignes?: ["M1"] }` | Crée (transaction) | 201, 400, 401 |
+| PUT  | `/stations/:id` | au moins un champ ; `lignes` **remplace** les lignes | Modifie | 200, 400, 401, 404 |
+| DELETE  | `/stations/:id` | — | Supprime | 204, 401, 404, **409** si elle héberge une borne |
 
 ### Ascenseurs
 
@@ -155,9 +155,9 @@ Image : `img/classes-api.png`. Lecture : `Routes` → (middleware) → **Contrô
 | GET | `/ascenseurs` | `statut?`, `id_station?` | Liste filtrable | 200, 400 |
 | GET | `/ascenseurs/stats` | `limite?` (1–20, défaut 5) | **Vue accessibilité de la borne** : taux de pannes, pannes par ligne, stations les moins accessibles | 200 |
 | GET | `/ascenseurs/:id` | — | Détail | 200, 404 |
-| POST 🔒 | `/ascenseurs` | `{ id_station, statut?, cause_panne?, ref_externe? }` | Crée | 201, 400, 409 |
-| PATCH 🔒 | `/ascenseurs/:id` | `statut?`, `cause_panne?` (au moins un) | Met à jour et rafraîchit `date_maj` ; **efface la cause si le statut n'est plus `en_panne`** | 200, 400, 404 |
-| DELETE 🔒 | `/ascenseurs/:id` | — | Supprime | 204, 404 |
+| POST  | `/ascenseurs` | `{ id_station, statut?, cause_panne?, ref_externe? }` | Crée | 201, 400, 409 |
+| PATCH  | `/ascenseurs/:id` | `statut?`, `cause_panne?` (au moins un) | Met à jour et rafraîchit `date_maj` ; **efface la cause si le statut n'est plus `en_panne`** | 200, 400, 404 |
+| DELETE  | `/ascenseurs/:id` | — | Supprime | 204, 404 |
 
 ### Recherche d'adresse
 
@@ -172,8 +172,8 @@ Image : `img/classes-api.png`. Lecture : `Routes` → (middleware) → **Contrô
 | Méthode | Route | Corps / paramètres | Rôle | Réponses |
 |---|---|---|---|---|
 | POST | `/auth/login` | `{ email, password }` | Renvoie `{ token, token_type, expires_in, operateur }`. **10 essais / 15 min** | 200, 400, 401, 429 |
-| GET 🔒 | `/auth/me` | — | Opérateur du jeton | 200, 401 |
-| GET 🔒 | `/stats/usage` | `jours` (1–365, défaut 30) | Recherches par station, langue, heure (0–23), jour | 200, 400, 401 |
+| GET  | `/auth/me` | — | Opérateur du jeton | 200, 401 |
+| GET  | `/stats/usage` | `jours` (1–365, défaut 30) | Recherches par station, langue, heure (0–23), jour | 200, 400, 401 |
 
 ### Exemple de réponse : `GET /ascenseurs/stats`
 
