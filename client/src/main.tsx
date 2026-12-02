@@ -9,7 +9,7 @@ import App from './App';
 import OperateurApp from './operateur/OperateurApp';
 import './styles/operateur.css';
 
-// /operateur → espace opérateur (connexion requise) ; tout le reste → borne citoyenne.
+//operateur - espace opérateur (connexion requise) ; tout le reste - borne citoyenne.
 const estOperateur = window.location.pathname.replace(/\/+$/, '').startsWith('/operateur');
 
 createRoot(document.getElementById('root')!).render(
