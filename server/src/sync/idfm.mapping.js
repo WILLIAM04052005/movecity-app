@@ -1,12 +1,6 @@
-// ============================================================
 // Synchronisation IDFM — fonctions PURES (aucun accès réseau ni base).
 // Source : jeu « État des ascenseurs » d'Île-de-France Mobilités.
-// Champs documentés par IDFM : liftId, liftStateUpdate, liftPrivateId,
-// liftSituation, liftDirection, liftStatus, liftReason, ZdCId, ZdCName,
-// ZdCXEpsg2154, ZdCYEpsg2154.
-// ============================================================
 
-/** Minuscules, sans accents ni ponctuation : "Châtelet - Les Halles" → "chatelet les halles". */
 function normaliser(texte) {
   return String(texte ?? '')
     .normalize('NFD')
@@ -85,11 +79,6 @@ function normaliserTout(bruts) {
 
 /**
  * Associe chaque zone IDFM à une de nos stations.
- *  1. par ref_zdc déjà mémorisé (robuste aux changements de nom) ;
- *  2. sinon par nom normalisé identique ;
- *  3. sinon par table d'alias explicite { nom IDFM normalisé : nom de notre station }.
- * Pas de correspondance approximative : une erreur d'association afficherait l'état
- * d'une autre station, ce qui est pire qu'une station « inconnue ».
  * @returns {{ associations: Map<string, object>, zonesNonRapprochees: Map<string,string> }}
  */
 function rapprocherZones(enregistrements, stations, alias = {}) {
@@ -125,7 +114,7 @@ function suggestions(zonesNonRapprochees, stations) {
   return res.sort((a, b) => a.zdcName.localeCompare(b.zdcName)).slice(0, 25);
 }
 
-// --- Lecture de fichiers (mode hors-ligne / secours) ---
+// Lecture de fichiers (mode hors-ligne / secours) 
 
 function parseCsv(texte) {
   const contenu = texte.replace(/^﻿/, '');
@@ -157,7 +146,6 @@ function parseCsv(texte) {
   return donnees.map(l => Object.fromEntries(entetes.map((h, i) => [h.trim(), (l[i] ?? '').trim()])));
 }
 
-/** Accepte : tableau brut, { results: [...] } (Opendatasoft v2), { records: [{ fields }] } (v1). */
 function extraireEnregistrements(json) {
   if (Array.isArray(json)) return json.map(x => (x && x.fields ? x.fields : x));
   if (json && Array.isArray(json.results)) return json.results;
