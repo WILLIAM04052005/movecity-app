@@ -1,4 +1,4 @@
-Movecity - Schéma PostgreSQL v3 (borne / kiosque)
+-- Movecity - Schéma PostgreSQL v3 (borne / kiosque)
 -- Principes (manifeste + dossier de cadrage) :
 -- Citoyen ANONYME : aucune table utilisateur public, aucun favori,aucun historique de trajet.
 -- Minimisation : l'adresse tapée n'est JAMAIS stockée.
