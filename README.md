@@ -164,9 +164,9 @@ Le script lit le jeu « État des ascenseurs » d'Île-de-France Mobilités (pub
 
 Règles de prudence : un ascenseur absent du flux passe en « inconnu » ; un flux vide annule tout ; la date affichée est celle du relevé IDFM.
 
-## Points à valider avec l'équipe
+## Points valider avec l'équipe
 
 - Licence et fréquence des données IDFM (ascenseurs : ~3 mises à jour par jour) ; quota et conditions PRIM.
-- Durée de conservation du journal (90 jours par défaut) → validation Cyber.
+- Durée de conservation du journal (90 jours par défaut) - validation Cyber.
 - Hébergement, VPN opérateur, mode kiosque du navigateur.
 - Les états d'ascenseurs du seed (`DEMO-001…005`) sont **fictifs**.
