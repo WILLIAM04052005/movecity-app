@@ -1,7 +1,7 @@
 import type { Langue } from './types';
 
 const fr = {
-  bienvenue: 'Bienvenue sur Movecity, vous êtes ?',
+  bienvenue: 'Bienvenue sur Nexway, vous êtes ?',
   bienvenueAide: 'Choisissez votre profil : l’écran s’adapte. Aucun compte, aucune donnée personnelle.',
   touristeTitre: 'Touriste',
   touristeDesc: 'Je découvre le quartier',
@@ -94,7 +94,7 @@ const fr = {
 export type CleTexte = keyof typeof fr;
 
 const en: Record<CleTexte, string> = {
-  bienvenue: 'Welcome to Movecity, who are you?',
+  bienvenue: 'Welcome to Nexway, who are you?',
   bienvenueAide: 'Pick your profile and the screen adapts. No account, no personal data.',
   touristeTitre: 'Tourist',
   touristeDesc: 'I’m exploring the area',
