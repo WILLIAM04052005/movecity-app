@@ -175,7 +175,6 @@ docs/              architecture, données, API, Postman, captures, livrables
 | `SMS_FOURNISSEUR` | `simule` (défaut) ou `twilio` |
 | `SMS_MAX_PAR_JOUR`, `LIMITE_SMS_PAR_MINUTE` | Plafonds d'envoi (200 par jour, 5 par minute) |
 
-**Ne jamais publier le fichier `.env`.** Il est dans `.gitignore`.
 
 ### Itinéraires et clés externes
 
