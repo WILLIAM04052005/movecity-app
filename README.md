@@ -3,7 +3,7 @@
 > Une borne tactile en station de métro qui aide **touristes, seniors et personnes à mobilité réduite** à trouver leur trajet, **sans compte, sans application et sans donnée personnelle**.
 > Projet du **Groupe 9** au challenge **DataCity 2026** (EFREI). **2ᵉ place** au Grand Jury du 8 décembre 2026.
 
-![Écran d'accueil](docs/captures/01-accueil.png)
+![Écran d'accueil](docs/captures/01-accueil.jpeg)
 
 **Station pilote :** Châtelet - Les Halles (Paris) · **Ma part :** conception et développement web complets (front, API, base de données, tests, sécurité).
 
