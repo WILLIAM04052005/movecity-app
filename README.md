@@ -291,7 +291,7 @@ Préfixe `/api`. La référence complète est dans [`docs/API.md`](docs/API.md).
 
 | Membre | Rôle |
 |---|---|
-| Himrane Touré | Chef de groupe, marketing |
+| Himrane Touré | Marketing |
 | **Abo William Junior** | **Concepteur et développeur web** |
 | Vladislav Cernolev | Cybersécurité |
 | Clément Davenne | Cybersécurité |
