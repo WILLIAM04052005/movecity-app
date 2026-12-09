@@ -144,8 +144,6 @@ cd movecity-app
      itinéraires métro/RER    recherche d'adresses          marche, vélo, voiture
 ```
 
-![Schéma d'architecture](docs/img/architecture.png)
-
 ```
 server/
 ├── db/            schema.sql, seed.sql, jeu de démonstration
