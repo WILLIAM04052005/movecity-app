@@ -5,7 +5,7 @@
 
 ![Écran d'accueil](docs/captures/01-accueil.png)
 
-**Station pilote :** Châtelet – Les Halles (Paris) · **Ma part :** conception et développement web complets (front, API, base de données, tests, sécurité).
+**Station pilote :** Châtelet - Les Halles (Paris) · **Ma part :** conception et développement web complets (front, API, base de données, tests, sécurité).
 
 | | |
 |---|---|
@@ -44,7 +44,7 @@ La borne répond en **trois gestes** :
 2. **Je tape ma destination** : la borne calcule les lignes, les correspondances et la durée.
 3. **J'emporte mon trajet** : QR code à scanner, ou **SMS** pour les seniors sans smartphone.
 
-Le scénario de démonstration : *Monique, 72 ans, vient de Lyon, marche avec une canne et a un téléphone à clapet. Elle veut aller aux Buttes-Chaumont depuis Châtelet.* La borne lui propose M4 → M7 → M7bis, avec l'état des ascenseurs, et lui envoie le trajet par SMS.
+Le scénario de démonstration : Monique, 72 ans, vient de Lyon, marche avec une canne et a un téléphone à clapet. Elle veut aller aux Buttes-Chaumont depuis Châtelet. La borne lui propose M4 → M7 → M7bis, avec l'état des ascenseurs, et lui envoie le trajet par SMS.
 
 ## 2. Essayer le projet en 5 minutes
 
@@ -299,7 +299,7 @@ Préfixe `/api`. La référence complète est dans [`docs/API.md`](docs/API.md).
 | Vladislav Cernolev | Cybersécurité |
 | Clément Davenne | Cybersécurité |
 | Lian Tsiferana Jy | Cybersécurité |
-| Oyono Joan | [rôle à compléter] |
+| Oyono Joan | Cybersécurité |
 
 ## Licence
 
