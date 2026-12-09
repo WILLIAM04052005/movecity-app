@@ -300,8 +300,8 @@ Préfixe `/api`. La référence complète est dans [`docs/API.md`](docs/API.md).
 
 ## Licence
 
-Projet réalisé dans un cadre pédagogique. La licence est à définir avec l'équipe ; sans licence explicite, tous droits réservés.
+Projet réalisé dans un cadre pédagogique. La licence est définir avec l'équipe ; sans licence explicite, tous droits réservés.
 
 ## Contact
 
-**Abo William Junior** · [GitHub](https://github.com/WILLIAM04052005) · [LinkedIn](https://www.linkedin.com/in/) · [e-mail à compléter]
+**Abo William Junior** · [GitHub](https://github.com/WILLIAM04052005) · [LinkedIn](https://www.linkedin.com/in/abo-william-junior-b1a202326/) · [e-mail : abowilliam30@gmail.com]
